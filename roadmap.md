@@ -3,3 +3,6 @@
 - [x] Capturer les 11 étapes à 390×844 et 1440×900 en rendu initial, corriger textes coupés et contrôles de navigation.
 - [ ] Valider les interactions et les six étapes authentifiées : bloqué par les délais de navigation de l'aperçu avec JavaScript actif ; captures de ces étapes limitées au chargement initial, aucun verrou contourné.
 - [x] Exécuter les tests ciblés et fournir la liste des corrections et limites, sans publier.
+- [x] Appliquer le seuil de rentabilité de 2,5 fois le prix et les descentes de formule.
+- [x] Afficher les gains récupérés et leur multiple dans la recommandation.
+- [x] Valider les tests de recommandation existants et les nouveaux cas Spark Media.

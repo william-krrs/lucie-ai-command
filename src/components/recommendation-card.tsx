@@ -200,6 +200,9 @@ export function RecommendationCard({
           </div>
           {rec.plan && (
             <>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Avec tes chiffres, Lucie te ferait récupérer environ {volumes.gainsRecuperesMois.toLocaleString("fr-FR")} € par mois, soit {rec.rentabilityMultiple.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} fois son prix.
+              </p>
               <span className="mt-2 inline-flex rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-medium text-primary">
                 {PLAN_BADGES[rec.plan]}
               </span>

@@ -3,6 +3,14 @@ import { OVERAGE_LABEL } from "@/lib/offer-terms";
 
 export type PlanKey = "essential" | "pro" | "premium";
 
+export const PLAN_PRICES: Record<PlanKey, number> = {
+  essential: 149,
+  pro: 299,
+  premium: 990,
+};
+export const RECOVERY_RATE = 0.75;
+export const RENTABILITY_MULTIPLIER = 2.5;
+
 export type Tier = "excellent" | "compatible" | "limited" | "refuse";
 export type Priority = "high" | "medium" | "low";
 
@@ -17,6 +25,8 @@ export type Recommendation = {
   priority: Priority;
   /** Estimated recovered monthly revenue with Lucie (75% of loss). */
   estimatedMonthlyRoi: number;
+  /** Recovered monthly gains divided by the retained plan price. */
+  rentabilityMultiple: number;
   /** Bullet list of positive triggers that led to the recommendation. */
   justifications: string[];
   /** Bullet list of things that lowered the score. */
@@ -120,11 +130,13 @@ export function computeVolumes(state: DiagnosticState) {
   );
   const minutesEstimeesDebordement = appelsManquesMois * MINUTES_PER_CALL;
   const minutesEstimeesStandardTotal = appelsRecusMois * MINUTES_PER_CALL;
-  const isEligible = state.missedCalls >= 5 && pertesMensuelles >= 300;
+  const gainsRecuperesMois = Math.round(pertesMensuelles * RECOVERY_RATE);
+  const isEligible = gainsRecuperesMois >= RENTABILITY_MULTIPLIER * PLAN_PRICES.essential;
   return {
     appelsRecusMois,
     appelsManquesMois,
     pertesMensuelles,
+    gainsRecuperesMois,
     minutesEstimeesDebordement,
     minutesEstimeesStandardTotal,
     isEligible,
@@ -138,8 +150,9 @@ export const PLAN_BADGES: Record<PlanKey, string> = {
 };
 
 export const INELIGIBLE_TITLE = "Lucie n'est pas recommandée pour ton volume actuel";
-export const INELIGIBLE_TEXT =
-  "Avec moins de 5 appels manqués par semaine, ton flux est insuffisant pour rentabiliser un forfait à 149 €/mois. Nous te conseillons de conserver ton organisation actuelle et de revenir vers nous lorsque ton volume dépassera 15 à 20 appels par semaine.";
+export function ineligibleText(gainsRecuperesMois: number): string {
+  return `Avec tes chiffres, Lucie te ferait récupérer environ ${gainsRecuperesMois.toLocaleString("fr-FR")} € par mois. C'est moins de 2,5 fois le prix de la plus petite formule (149 €/mois) : pour toi, ce ne serait pas assez rentable, et on préfère te le dire franchement. Garde ton organisation actuelle, et refais le calcul quand tu rateras plus d'appels.`;
+}
 
 export function computeRecommendation(
   state: DiagnosticState,
@@ -156,7 +169,7 @@ export function computeRecommendation(
   const score = Math.round(volume + pain + roi + investment + structure);
   const v = computeVolumes(state);
 
-  // --- Tier : l'éligibilité (volume/pertes) décide seule du refus ---
+  // --- Tier : la rentabilité décide seule du refus ---
   let tier: Tier;
   if (!v.isEligible) tier = "refuse";
   else if (score >= 80) tier = "excellent";
@@ -170,7 +183,7 @@ export function computeRecommendation(
   const team = state.employees;
   if (tier === "refuse") {
     plan = null;
-    planReason = INELIGIBLE_TEXT;
+    planReason = ineligibleText(v.gainsRecuperesMois);
   } else if (missed > 90 || team > 10 || v.minutesEstimeesDebordement > 800) {
     plan = "premium";
     planReason =
@@ -182,6 +195,22 @@ export function computeRecommendation(
     plan = "essential";
     planReason =
       "Tes 300 minutes incluses couvrent largement tes besoins sur chantiers et soirs/week-ends.";
+  }
+
+  if (plan) {
+    const initialPlan = plan;
+    while (
+      plan !== "essential" &&
+      v.gainsRecuperesMois < RENTABILITY_MULTIPLIER * PLAN_PRICES[plan]
+    ) {
+      plan = plan === "premium" ? "pro" : "essential";
+    }
+    if (plan !== initialPlan) {
+      planReason = plan === "pro"
+        ? `Tes ${v.minutesEstimeesDebordement.toLocaleString("fr-FR")} min estimées nécessitent le forfait 800 min pour absorber les pics de débordement en journée et sécuriser tes astreintes sans risque de hors-forfait.`
+        : "Tes 300 minutes incluses couvrent largement tes besoins sur chantiers et soirs/week-ends.";
+      planReason += " On te propose cette formule plutôt qu'une plus grande : c'est celle qui reste vraiment rentable pour toi.";
+    }
   }
 
   // --- Priority ---
@@ -238,7 +267,10 @@ export function computeRecommendation(
     tier,
     plan,
     priority,
-    estimatedMonthlyRoi: Math.round(monthlyLostRevenue * 0.75),
+    estimatedMonthlyRoi: Math.round(monthlyLostRevenue * RECOVERY_RATE),
+    rentabilityMultiple: plan
+      ? Math.round((v.gainsRecuperesMois / PLAN_PRICES[plan]) * 10) / 10
+      : 0,
     justifications,
     concerns,
     planReason,
