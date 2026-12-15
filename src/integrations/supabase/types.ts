@@ -23,6 +23,7 @@ export type Database = {
           payload: Json | null
           target_user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           admin_id: string
@@ -54,6 +55,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           company?: string | null
           created_at?: string
@@ -96,6 +98,7 @@ export type Database = {
           row_id: string | null
           table_name: string
         }
+        ComputedFields: never
         Insert: {
           actor_email?: string | null
           actor_role?: string
@@ -137,6 +140,7 @@ export type Database = {
           sid: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           booking_type?: Database["public"]["Enums"]["booking_type"]
           client_ref: string
@@ -180,6 +184,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           booking_type?: Database["public"]["Enums"]["booking_type"]
           canceled_at?: string | null
@@ -238,6 +243,7 @@ export type Database = {
           created_at: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           body: string
@@ -257,16 +263,17 @@ export type Database = {
       diagnostic_snapshots: {
         Row: {
           created_at: string
-          diagnostic: Json
+          diagnostic: NonNullable<Json>
           id: string
           metrics: Json | null
           recommendation: Json | null
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          diagnostic: Json
+          diagnostic: NonNullable<Json>
           id?: string
           metrics?: Json | null
           recommendation?: Json | null
@@ -275,7 +282,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          diagnostic?: Json
+          diagnostic?: NonNullable<Json>
           id?: string
           metrics?: Json | null
           recommendation?: Json | null
@@ -293,6 +300,7 @@ export type Database = {
           unlocked: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           at?: string
           by_admin: string
@@ -326,6 +334,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           client_ref?: string | null
           created_at?: string
@@ -360,16 +369,17 @@ export type Database = {
         Row: {
           created_at: string
           filled: number
-          form: Json
+          form: NonNullable<Json>
           id: string
           plan: string | null
           snapshot_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           filled?: number
-          form: Json
+          form: NonNullable<Json>
           id?: string
           plan?: string | null
           snapshot_at?: string
@@ -378,7 +388,7 @@ export type Database = {
         Update: {
           created_at?: string
           filled?: number
-          form?: Json
+          form?: NonNullable<Json>
           id?: string
           plan?: string | null
           snapshot_at?: string
@@ -417,6 +427,7 @@ export type Database = {
           user_id: string | null
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           call_volume: string
           company_name: string
@@ -485,15 +496,16 @@ export type Database = {
           expires_at: string
           id: string
           owner_id: string | null
-          snapshot: Json
+          snapshot: NonNullable<Json>
           token: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string
           id?: string
           owner_id?: string | null
-          snapshot: Json
+          snapshot: NonNullable<Json>
           token: string
         }
         Update: {
@@ -501,7 +513,7 @@ export type Database = {
           expires_at?: string
           id?: string
           owner_id?: string | null
-          snapshot?: Json
+          snapshot?: NonNullable<Json>
           token?: string
         }
         Relationships: []
@@ -513,6 +525,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
