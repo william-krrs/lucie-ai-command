@@ -113,9 +113,9 @@ export const PLAN_LABELS: Record<PlanKey, string> = {
 };
 
 export const PLAN_TAGLINES: Record<PlanKey, string> = {
-  essential: `Idéale pour un faible volume d'appels. 149 €/mois — 300 min incluses. ${OVERAGE_LABEL}`,
-  pro: `Conçue pour les entreprises en croissance. 299 €/mois — 800 min incluses. ${OVERAGE_LABEL}`,
-  premium: `Pensée pour les structures complexes et multi-sites. 990 €/mois — 2 500 min incluses. ${OVERAGE_LABEL}`,
+  essential: `Idéale pour un faible volume d'appels. 149 €/mois TTC — 300 min incluses. ${OVERAGE_LABEL}`,
+  pro: `Conçue pour les entreprises en croissance. 299 €/mois TTC — 800 min incluses. ${OVERAGE_LABEL}`,
+  premium: `Pensée pour les structures complexes et multi-sites. 990 €/mois TTC — 2 500 min incluses. ${OVERAGE_LABEL}`,
 };
 
 /** Durée moyenne retenue par appel qualifié (minutes). */
@@ -151,7 +151,7 @@ export const PLAN_BADGES: Record<PlanKey, string> = {
 
 export const INELIGIBLE_TITLE = "Lucie n'est pas recommandée pour ton volume actuel";
 export function ineligibleText(gainsRecuperesMois: number): string {
-  return `Avec tes chiffres, Lucie te ferait récupérer environ ${gainsRecuperesMois.toLocaleString("fr-FR")} € par mois. C'est moins de 2,5 fois le prix de la plus petite formule (149 €/mois) : pour toi, ce ne serait pas assez rentable, et on préfère te le dire franchement. Garde ton organisation actuelle, et refais le calcul quand tu rateras plus d'appels.`;
+  return `Avec tes chiffres, Lucie te ferait récupérer environ ${gainsRecuperesMois.toLocaleString("fr-FR")} € par mois. C'est moins de 2,5 fois le prix de la plus petite formule (149 €/mois TTC) : pour toi, ce ne serait pas assez rentable, et on préfère te le dire franchement. Garde ton organisation actuelle, et refais le calcul quand tu rateras plus d'appels.`;
 }
 
 export function computeRecommendation(

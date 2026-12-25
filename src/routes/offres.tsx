@@ -134,7 +134,7 @@ const PLANS: {
 
 const COMPARISON: { label: string; values: Record<PlanKey, string | boolean> }[] = [
   { label: "Minutes incluses / mois", values: { essential: "300 min", pro: "800 min", premium: "2 500 min" } },
-  { label: "Au-delà / minute", values: { essential: "0,35 €", pro: "0,35 €", premium: "0,35 €" } },
+  { label: "Au-delà / minute", values: { essential: "0,35 € TTC", pro: "0,35 € TTC", premium: "0,35 € TTC" } },
   { label: "Réponse appels", values: { essential: true, pro: true, premium: true } },
   { label: "Appels sortants", values: { essential: false, pro: false, premium: true } },
   { label: "Agenda", values: { essential: true, pro: true, premium: true } },
@@ -282,7 +282,7 @@ function OffresContent() {
               title: "Sans engagement",
               text: launch.active
                 ? "Mise en place offerte grâce à l'offre de lancement."
-                : "Mise en place 490 € une seule fois.",
+                : "Mise en place 490 € TTC une seule fois.",
             },
           ].map((o) => (
             <label
@@ -406,7 +406,7 @@ function OffresContent() {
                       ? "Mise en place offerte (engagement 3 mois)."
                       : launch.active
                         ? "Mise en place offerte (offre de lancement)."
-                        : "Abonnement + mise en place 490 € une seule fois."}{" "}
+                        : "Abonnement + mise en place 490 € TTC une seule fois."}{" "}
                     Puis {euros(STRIPE_PLANS[p.key].unitAmount)}/mois.
                   </div>
                 </div>
