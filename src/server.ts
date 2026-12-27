@@ -48,7 +48,7 @@ const SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "camera=(), geolocation=(), payment=(self \"https://checkout.stripe.com\")",
-  // CSP volontairement ciblée : pas de script-src strict (widgets iClosed /
+  // CSP volontairement ciblée : pas de script-src strict (agenda HighLevel /
   // Stripe et hydratation inline), mais iframes limitées, pas de <object>,
   // base-uri et form-action verrouillés.
   "Content-Security-Policy": [

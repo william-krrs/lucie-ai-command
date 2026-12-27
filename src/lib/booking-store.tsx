@@ -65,13 +65,13 @@ export type Booking = {
   status: BookingStatus;
   /**
    * Statut normalisé côté base (`bookings.status_norm`). Un RDV créé depuis
-   * l'agenda iClosed est confirmé par défaut ; le webhook/Realtime peut le
+   * l'agenda en ligne est confirmé par défaut ; le webhook/Realtime peut le
    * repasser à `pending`, `cancelled`, etc.
    */
   statusNorm: BookingStatusNorm;
   /** Type métier du rendez-vous (Découverte / Démo / Test & paramétrage). */
   bookingType: BookingType;
-  /** Identifiant de l'événement côté agenda externe (iClosed), si connu. */
+  /** Identifiant de l'événement côté agenda externe (iClosed ou HighLevel), si connu. */
   iclosedEventId?: string;
   /** Lieu ou lien de la réunion. */
   meetingLocation?: string;
@@ -136,7 +136,7 @@ const STATUS_NORMS: BookingStatusNorm[] = [
 ];
 
 /**
- * Un RDV pris via l'agenda iClosed est confirmé par défaut : la valeur n'est
+ * Un RDV pris via l'agenda en ligne est confirmé par défaut : la valeur n'est
  * dégradée que si le serveur (webhook/Realtime) renvoie un autre statut.
  */
 function normalizeStatusNorm(raw: unknown, status: BookingStatus): BookingStatusNorm {
@@ -219,56 +219,6 @@ function todayISO(): string {
   ).padStart(2, "0")}`;
 }
 
-/** Le type de RDV concerné dépend de la page en cours (fallback : Démo). */
-function bookingTypeForCurrentPage(): BookingType {
-  if (typeof window === "undefined") return DEFAULT_BOOKING_TYPE;
-  return window.location.pathname.startsWith("/rdv-test") ? "setup_test" : DEFAULT_BOOKING_TYPE;
-}
-
-function bookingFromIclosedConfirmation(
-  event: MessageEvent,
-): Omit<Booking, "status" | "statusNorm" | "updatedAt" | "bookingType"> | null {
-  if (event.origin !== "https://app.iclosed.io") return null;
-  if (!event.data || typeof event.data !== "object") return null;
-  const data = event.data as Record<string, unknown>;
-  if (data.type !== "openInParentTab" || typeof data.url !== "string") return null;
-
-  try {
-    const confirmation = new URL(data.url, window.location.origin);
-    const start = confirmation.searchParams.get("event_start_time");
-    const confirmationId =
-      confirmation.searchParams.get("previewId") ??
-      confirmation.searchParams.get("invitee_uuid");
-    if (!start || !confirmationId) return null;
-
-    const dateTime = new Date(start);
-    if (Number.isNaN(dateTime.getTime())) return null;
-    const wallClock = start.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
-    const date = wallClock
-      ? `${wallClock[1]}-${wallClock[2]}-${wallClock[3]}`
-      : `${dateTime.getFullYear()}-${String(dateTime.getMonth() + 1).padStart(2, "0")}-${String(dateTime.getDate()).padStart(2, "0")}`;
-    const time = wallClock
-      ? `${wallClock[4]}:${wallClock[5]}`
-      : `${String(dateTime.getHours()).padStart(2, "0")}:${String(dateTime.getMinutes()).padStart(2, "0")}`;
-    const name = confirmation.searchParams.get("invitee_full_name") ?? undefined;
-    const email =
-      confirmation.searchParams.get("Invitee_email") ??
-      confirmation.searchParams.get("invitee_email") ??
-      undefined;
-
-    return {
-      date,
-      time,
-      inviteeName: name,
-      user: email ? { name, email } : undefined,
-      iclosedEventId: confirmationId,
-      createdAt: new Date().toISOString(),
-    };
-  } catch {
-    return null;
-  }
-}
-
 export function BookingProvider({ children }: { children: ReactNode }) {
   const [bookings, setBookings] = useState<BookingMap>({});
 
@@ -341,17 +291,6 @@ export function BookingProvider({ children }: { children: ReactNode }) {
       return merged;
     });
   }, []);
-
-  useEffect(() => {
-    const onIclosedConfirmation = (event: MessageEvent) => {
-      const confirmed = bookingFromIclosedConfirmation(event);
-      if (confirmed) setBookingFor(bookingTypeForCurrentPage(), confirmed);
-    };
-    // The provider mounts before the external widget script, so this listener
-    // records the confirmation before iClosed redirects the parent tab.
-    window.addEventListener("message", onIclosedConfirmation);
-    return () => window.removeEventListener("message", onIclosedConfirmation);
-  }, [setBookingFor]);
 
   const value = useMemo<Ctx>(() => {
     const demo = bookings[DEFAULT_BOOKING_TYPE] ?? null;

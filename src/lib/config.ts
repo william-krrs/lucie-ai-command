@@ -57,15 +57,16 @@ export const BRAND_NAME: string = env.VITE_BRAND_NAME ?? "Lucie Assistant";
 
 
 /**
- * URL du module de prise de rendez-vous iClosed incrusté sur /recommandation
- * (démonstration commerciale) et utilisée pour le RDV « Test & paramétrage ».
- * Remplacez ce lien par votre URL d'événement iClosed
- * (ex: https://app.iclosed.io/e/votre-compte/votre-evenement).
+ * URL de l'agenda HighLevel (LeadConnector) incrusté sur /recommandation
+ * (démonstration commerciale). Après une réservation, l'agenda doit rediriger
+ * vers /rdv-confirme?type=r2_demo.
  */
-export const BOOKING_URL = "https://app.iclosed.io/e/Iucie/demo-lucie";
+export const BOOKING_URL = "https://api.leadconnectorhq.com/widget/bookings/demo-lucie";
 
 /**
- * URL du RDV « Test & paramétrage » (post-installation) sur iClosed.
- * Remplacez ce lien par votre URL d'événement iClosed dédiée à la mise en service.
+ * URL de l'agenda HighLevel (LeadConnector) du RDV « Test & paramétrage »
+ * (post-installation). Après une réservation, l'agenda doit rediriger vers
+ * /rdv-confirme?type=setup_test.
  */
-export const BOOKING_URL_SETUP = "https://app.iclosed.io/e/Iucie/setup-test-lucie";
+export const BOOKING_URL_SETUP =
+  "https://api.leadconnectorhq.com/widget/bookings/mise-en-service-lucie";

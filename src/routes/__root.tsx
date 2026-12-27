@@ -172,7 +172,8 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const matches = useMatches();
   const isStandalone = matches.some(
-    (m) => m.routeId?.startsWith("/d/") || m.routeId === "/demo",
+    (m) =>
+      m.routeId?.startsWith("/d/") || m.routeId === "/demo" || m.routeId === "/rdv-confirme",
   );
 
   return (

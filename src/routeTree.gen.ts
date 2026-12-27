@@ -21,6 +21,7 @@ import { Route as MerciRouteImport } from './routes/merci'
 import { Route as MotDePasseRouteImport } from './routes/mot-de-passe'
 import { Route as OffresRouteImport } from './routes/offres'
 import { Route as PreparationRouteImport } from './routes/preparation'
+import { Route as RdvConfirmeRouteImport } from './routes/rdv-confirme'
 import { Route as RdvTestRouteImport } from './routes/rdv-test'
 import { Route as RecommandationRouteImport } from './routes/recommandation'
 import { Route as RoiRouteImport } from './routes/roi'
@@ -28,6 +29,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AdminLoginRouteImport } from './routes/admin_.login'
 import { Route as AdminResetPasswordRouteImport } from './routes/admin_.reset-password'
 import { Route as DTokenRouteImport } from './routes/d.$token'
+import { Route as ApiPublicHooksGhlRouteImport } from './routes/api/public/hooks/ghl'
 import { Route as ApiPublicHooksIclosedRouteImport } from './routes/api/public/hooks/iclosed'
 import { Route as ApiPublicHooksSendRemindersRouteImport } from './routes/api/public/hooks/send-reminders'
 import { Route as ApiPublicHooksStripeRouteImport } from './routes/api/public/hooks/stripe'
@@ -92,6 +94,11 @@ const PreparationRoute = PreparationRouteImport.update({
   path: '/preparation',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RdvConfirmeRoute = RdvConfirmeRouteImport.update({
+  id: '/rdv-confirme',
+  path: '/rdv-confirme',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RdvTestRoute = RdvTestRouteImport.update({
   id: '/rdv-test',
   path: '/rdv-test',
@@ -127,6 +134,11 @@ const DTokenRoute = DTokenRouteImport.update({
   path: '/d/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHooksGhlRoute = ApiPublicHooksGhlRouteImport.update({
+  id: '/api/public/hooks/ghl',
+  path: '/api/public/hooks/ghl',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicHooksIclosedRoute = ApiPublicHooksIclosedRouteImport.update({
   id: '/api/public/hooks/iclosed',
   path: '/api/public/hooks/iclosed',
@@ -157,6 +169,7 @@ export interface FileRoutesByFullPath {
   '/mot-de-passe': typeof MotDePasseRoute
   '/offres': typeof OffresRoute
   '/preparation': typeof PreparationRoute
+  '/rdv-confirme': typeof RdvConfirmeRoute
   '/rdv-test': typeof RdvTestRoute
   '/recommandation': typeof RecommandationRoute
   '/roi': typeof RoiRoute
@@ -164,6 +177,7 @@ export interface FileRoutesByFullPath {
   '/admin/login': typeof AdminLoginRoute
   '/admin/reset-password': typeof AdminResetPasswordRoute
   '/d/$token': typeof DTokenRoute
+  '/api/public/hooks/ghl': typeof ApiPublicHooksGhlRoute
   '/api/public/hooks/iclosed': typeof ApiPublicHooksIclosedRoute
   '/api/public/hooks/send-reminders': typeof ApiPublicHooksSendRemindersRoute
   '/api/public/hooks/stripe': typeof ApiPublicHooksStripeRoute
@@ -181,6 +195,7 @@ export interface FileRoutesByTo {
   '/mot-de-passe': typeof MotDePasseRoute
   '/offres': typeof OffresRoute
   '/preparation': typeof PreparationRoute
+  '/rdv-confirme': typeof RdvConfirmeRoute
   '/rdv-test': typeof RdvTestRoute
   '/recommandation': typeof RecommandationRoute
   '/roi': typeof RoiRoute
@@ -188,6 +203,7 @@ export interface FileRoutesByTo {
   '/admin/login': typeof AdminLoginRoute
   '/admin/reset-password': typeof AdminResetPasswordRoute
   '/d/$token': typeof DTokenRoute
+  '/api/public/hooks/ghl': typeof ApiPublicHooksGhlRoute
   '/api/public/hooks/iclosed': typeof ApiPublicHooksIclosedRoute
   '/api/public/hooks/send-reminders': typeof ApiPublicHooksSendRemindersRoute
   '/api/public/hooks/stripe': typeof ApiPublicHooksStripeRoute
@@ -206,6 +222,7 @@ export interface FileRoutesById {
   '/mot-de-passe': typeof MotDePasseRoute
   '/offres': typeof OffresRoute
   '/preparation': typeof PreparationRoute
+  '/rdv-confirme': typeof RdvConfirmeRoute
   '/rdv-test': typeof RdvTestRoute
   '/recommandation': typeof RecommandationRoute
   '/roi': typeof RoiRoute
@@ -213,6 +230,7 @@ export interface FileRoutesById {
   '/admin_/login': typeof AdminLoginRoute
   '/admin_/reset-password': typeof AdminResetPasswordRoute
   '/d/$token': typeof DTokenRoute
+  '/api/public/hooks/ghl': typeof ApiPublicHooksGhlRoute
   '/api/public/hooks/iclosed': typeof ApiPublicHooksIclosedRoute
   '/api/public/hooks/send-reminders': typeof ApiPublicHooksSendRemindersRoute
   '/api/public/hooks/stripe': typeof ApiPublicHooksStripeRoute
@@ -232,6 +250,7 @@ export interface FileRouteTypes {
     | '/mot-de-passe'
     | '/offres'
     | '/preparation'
+    | '/rdv-confirme'
     | '/rdv-test'
     | '/recommandation'
     | '/roi'
@@ -239,6 +258,7 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/reset-password'
     | '/d/$token'
+    | '/api/public/hooks/ghl'
     | '/api/public/hooks/iclosed'
     | '/api/public/hooks/send-reminders'
     | '/api/public/hooks/stripe'
@@ -256,6 +276,7 @@ export interface FileRouteTypes {
     | '/mot-de-passe'
     | '/offres'
     | '/preparation'
+    | '/rdv-confirme'
     | '/rdv-test'
     | '/recommandation'
     | '/roi'
@@ -263,6 +284,7 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/reset-password'
     | '/d/$token'
+    | '/api/public/hooks/ghl'
     | '/api/public/hooks/iclosed'
     | '/api/public/hooks/send-reminders'
     | '/api/public/hooks/stripe'
@@ -280,6 +302,7 @@ export interface FileRouteTypes {
     | '/mot-de-passe'
     | '/offres'
     | '/preparation'
+    | '/rdv-confirme'
     | '/rdv-test'
     | '/recommandation'
     | '/roi'
@@ -287,6 +310,7 @@ export interface FileRouteTypes {
     | '/admin_/login'
     | '/admin_/reset-password'
     | '/d/$token'
+    | '/api/public/hooks/ghl'
     | '/api/public/hooks/iclosed'
     | '/api/public/hooks/send-reminders'
     | '/api/public/hooks/stripe'
@@ -305,6 +329,7 @@ export interface RootRouteChildren {
   MotDePasseRoute: typeof MotDePasseRoute
   OffresRoute: typeof OffresRoute
   PreparationRoute: typeof PreparationRoute
+  RdvConfirmeRoute: typeof RdvConfirmeRoute
   RdvTestRoute: typeof RdvTestRoute
   RecommandationRoute: typeof RecommandationRoute
   RoiRoute: typeof RoiRoute
@@ -312,6 +337,7 @@ export interface RootRouteChildren {
   AdminLoginRoute: typeof AdminLoginRoute
   AdminResetPasswordRoute: typeof AdminResetPasswordRoute
   DTokenRoute: typeof DTokenRoute
+  ApiPublicHooksGhlRoute: typeof ApiPublicHooksGhlRoute
   ApiPublicHooksIclosedRoute: typeof ApiPublicHooksIclosedRoute
   ApiPublicHooksSendRemindersRoute: typeof ApiPublicHooksSendRemindersRoute
   ApiPublicHooksStripeRoute: typeof ApiPublicHooksStripeRoute
@@ -403,6 +429,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PreparationRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/rdv-confirme': {
+      id: '/rdv-confirme'
+      path: '/rdv-confirme'
+      fullPath: '/rdv-confirme'
+      preLoaderRoute: typeof RdvConfirmeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/rdv-test': {
       id: '/rdv-test'
       path: '/rdv-test'
@@ -452,6 +485,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/ghl': {
+      id: '/api/public/hooks/ghl'
+      path: '/api/public/hooks/ghl'
+      fullPath: '/api/public/hooks/ghl'
+      preLoaderRoute: typeof ApiPublicHooksGhlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/iclosed': {
       id: '/api/public/hooks/iclosed'
       path: '/api/public/hooks/iclosed'
@@ -489,6 +529,7 @@ const rootRouteChildren: RootRouteChildren = {
   MotDePasseRoute: MotDePasseRoute,
   OffresRoute: OffresRoute,
   PreparationRoute: PreparationRoute,
+  RdvConfirmeRoute: RdvConfirmeRoute,
   RdvTestRoute: RdvTestRoute,
   RecommandationRoute: RecommandationRoute,
   RoiRoute: RoiRoute,
@@ -496,6 +537,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminLoginRoute: AdminLoginRoute,
   AdminResetPasswordRoute: AdminResetPasswordRoute,
   DTokenRoute: DTokenRoute,
+  ApiPublicHooksGhlRoute: ApiPublicHooksGhlRoute,
   ApiPublicHooksIclosedRoute: ApiPublicHooksIclosedRoute,
   ApiPublicHooksSendRemindersRoute: ApiPublicHooksSendRemindersRoute,
   ApiPublicHooksStripeRoute: ApiPublicHooksStripeRoute,

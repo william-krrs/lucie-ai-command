@@ -9,7 +9,6 @@ import {
   RotateCcw,
   Sparkles,
   ExternalLink,
-  AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,10 +25,15 @@ import { createSharedDiagnostic } from "@/lib/share.functions";
 import { useLucie, useMetrics, useRecommendation } from "@/lib/lucie-store";
 import { useJourneyAccess } from "@/lib/journey-access";
 import { addShareHistoryEntry } from "@/lib/share-history";
+import {
+  accountContact,
+  buildBookingUrl,
+  hasBookingConfirmFlag,
+  readBookingConfirmMessage,
+  type BookingPrefill,
+} from "@/lib/booking-confirm";
 import { toast } from "sonner";
 
-/** Source du script du widget inline iClosed. */
-const ICLOSED_WIDGET_SRC = "https://app.iclosed.io/assets/widget.js";
 
 function todayISO() {
   const d = new Date();
@@ -37,110 +41,6 @@ function todayISO() {
     d.getDate(),
   ).padStart(2, "0")}`;
 }
-
-export type DetectedBooking = {
-  date: string;
-  time?: string;
-  name?: string;
-  email?: string;
-};
-
-function pick(obj: Record<string, unknown>, keys: string[]): string | undefined {
-  for (const k of Object.keys(obj)) {
-    if (keys.includes(k.toLowerCase()) && typeof obj[k] === "string" && obj[k]) {
-      return obj[k] as string;
-    }
-  }
-  return undefined;
-}
-
-function flatten(value: unknown, out: Record<string, unknown> = {}, depth = 0) {
-  if (depth > 4 || !value || typeof value !== "object") return out;
-  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-    if (v && typeof v === "object") flatten(v, out, depth + 1);
-    else if (!(k in out)) out[k] = v;
-  }
-  return out;
-}
-
-function mergeUrlParameters(value: unknown, out: Record<string, unknown>) {
-  if (typeof value !== "string") return;
-  try {
-    const url = new URL(value, window.location.origin);
-    url.searchParams.forEach((parameterValue, key) => {
-      if (!(key in out)) out[key] = parameterValue;
-    });
-  } catch {
-    // The value is not a URL; there is nothing to extract.
-  }
-}
-
-/**
- * Analyse un message posté par le widget iClosed et en extrait la réservation
- * si l'événement correspond à un créneau confirmé.
- */
-export function parseIclosedBooking(raw: unknown): DetectedBooking | null {
-  let data: unknown = raw;
-  if (typeof data === "string") {
-    try {
-      data = JSON.parse(data);
-    } catch {
-      return null;
-    }
-  }
-  if (!data || typeof data !== "object") return null;
-  const flat = flatten(data);
-  // After a successful booking, iClosed asks the parent page to open its
-  // confirmation URL. The booking details are carried as query parameters
-  // inside `data.url`, rather than as top-level postMessage fields.
-  for (const value of Object.values(flat)) mergeUrlParameters(value, flat);
-  const kind = String(
-    pick(flat, ["event", "type", "action", "name", "status"]) ?? "",
-  ).toLowerCase();
-  const confirmationId = pick(flat, ["previewid", "invitee_uuid", "call_id", "callid"]);
-  const looksBooked =
-    (/book|schedul|appointment|meeting|confirm|complete/.test(kind) ||
-      (kind === "openinparenttab" && !!confirmationId)) &&
-    !/cancel/.test(kind);
-  const start = pick(flat, [
-    "event_start_time",
-    "invitee_start_time",
-    "utc_start_time",
-    "starttime",
-    "start_time",
-    "startsat",
-    "starts_at",
-    "eventstarttime",
-    "scheduledat",
-    "scheduled_at",
-    "datetime",
-    "date",
-  ]);
-  if (!looksBooked || !start) return null;
-  const wallClock = start.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
-  const d = new Date(start);
-  if (Number.isNaN(d.getTime())) return null;
-  const date = wallClock
-    ? `${wallClock[1]}-${wallClock[2]}-${wallClock[3]}`
-    : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  const time = wallClock
-    ? `${wallClock[4]}:${wallClock[5]}`
-    : `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-  return {
-    date,
-    time,
-    name: pick(flat, [
-      "name",
-      "invitee",
-      "inviteename",
-      "invitee_full_name",
-      "fullname",
-      "firstname",
-    ]),
-    email: pick(flat, ["email", "inviteeemail", "invitee_email", "useremail", "answer_1"]),
-  };
-}
-
 
 export type BookingEmbedProps = {
   url?: string;
@@ -207,10 +107,15 @@ export function BookingEmbed({
   const [rescheduling, setRescheduling] = useState(false);
   const [manualDate, setManualDate] = useState(todayISO());
   const [manualTime, setManualTime] = useState("10:00");
+  const [manualEmail, setManualEmail] = useState("");
+  const [askEmail, setAskEmail] = useState(false);
+  const [accountEmail, setAccountEmail] = useState<string | null>(null);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const dateInputRef = useRef<HTMLInputElement>(null);
+  const timeInputRef = useRef<HTMLInputElement>(null);
+  const emailInputRef = useRef<HTMLInputElement>(null);
   const confirmPanelRef = useRef<HTMLDivElement>(null);
-  const widgetContainerRef = useRef<HTMLDivElement>(null);
-  const [scriptError, setScriptError] = useState(false);
   const [widgetKey, setWidgetKey] = useState(0);
   const upsertBookingFn = useServerFn(upsertBooking);
   const cancelBookingFn = useServerFn(cancelBooking);
@@ -220,15 +125,16 @@ export function BookingEmbed({
   const metrics = useMetrics();
   const recommendation = useRecommendation();
   const { refresh: refreshJourney } = useJourneyAccess();
+  const refreshJourneyRef = useRef(refreshJourney);
+  refreshJourneyRef.current = refreshJourney;
 
   /**
-   * URL brute de l'événement iClosed (servant à la fois de `data-url` pour le
-   * widget inline et de lien « ouvrir dans un nouvel onglet »). iClosed récupère
-   * automatiquement les paramètres UTM depuis les cookies et le référent, il n'y
-   * a donc pas de pré-remplissage d'URL à construire comme avec l’ancien outil
-   * de réservation. On ajoute `utm_booking_token` : un token signé côté serveur
-   * qui permet au webhook iClosed de rattacher le RDV au bon utilisateur sans
-   * exposer d'identifiant métier dans l'URL.
+   * URL de l'agenda HighLevel (LeadConnector), affichée dans une iframe et
+   * reprise par le lien « ouvrir dans un nouvel onglet ». On y ajoute les
+   * paramètres de suivi `utm_*`, dont `utm_booking_token` : un token signé
+   * côté serveur qui permet au webhook de rattacher le RDV au bon utilisateur
+   * sans exposer d'identifiant métier. Les coordonnées du compte connecté
+   * pré-remplissent le formulaire quand elles existent.
    */
   const baseBookingUrl = url ?? BOOKING_URL;
   const [bookingUrl, setBookingUrl] = useState(baseBookingUrl);
@@ -236,16 +142,14 @@ export function BookingEmbed({
   // terminée (succès, échec journalisé, ou délai de garde de 6 s).
   const [urlReady, setUrlReady] = useState(false);
 
-  // Construit l'URL iClosed avec un token de corrélation signé (utm_booking_token).
-  // Le token est renouvelé tant que la page est ouverte : à chaque variation du
-  // client_ref / bookingType on en demande un nouveau au serveur. Tant que la
-  // requête est en cours, on affiche le widget avec une URL sans token (iClosed
-  // reste fonctionnel, mais sans corrélation fiable : le webhook replantera sur
-  // client_ref/utm_client_ref).
   useEffect(() => {
     let cancelled = false;
+    // Une fois le token émis, l'URL ne change plus : recharger l'iframe
+    // ferait perdre la réservation en cours.
+    let tokenIssued = false;
     async function buildUrl() {
       let hadSession = false;
+      let prefill: BookingPrefill = {};
       try {
         const clientRef = getClientRef();
         // Référence héritée non-UUID : on ne sollicite pas le serveur (ZodError).
@@ -257,12 +161,13 @@ export function BookingEmbed({
         // plutôt que de déclencher une 401.
         const { data: sessionData } = await supabase.auth.getSession();
         if (cancelled) return;
-        const sessionUser = sessionData.session?.user as
-          | { is_anonymous?: boolean; email?: string | null }
-          | undefined;
+        const sessionUser = sessionData.session?.user;
         if (!sessionUser) throw new Error("no-session");
+        const contact = accountContact(sessionUser);
+        prefill = contact.prefill;
+        setAccountEmail(contact.email ?? null);
         // Une session anonyme héritée ne doit jamais porter un RDV client.
-        if (REQUIRE_ACCOUNT && (sessionUser.is_anonymous === true || !sessionUser.email)) {
+        if (REQUIRE_ACCOUNT && !contact.email) {
           throw new Error("no-account");
         }
         hadSession = true;
@@ -271,14 +176,10 @@ export function BookingEmbed({
         });
         if (cancelled) return;
 
-        const next = new URL(baseBookingUrl);
-        next.searchParams.set("utm_booking_token", token);
         // Corrélation secondaire conservée : le token signé reste prioritaire
         // côté webhook, client_ref n'est qu'un repli.
-        next.searchParams.set("utm_client_ref", clientRef);
-        next.searchParams.set("utm_source", "lucie-command-center");
-        next.searchParams.set("utm_medium", bookingType);
-        setBookingUrl(next.toString());
+        tokenIssued = true;
+        setBookingUrl(buildBookingUrl(baseBookingUrl, { bookingType, token, clientRef, prefill }));
         setUrlReady(true);
       } catch (error) {
         if (cancelled) return;
@@ -303,11 +204,9 @@ export function BookingEmbed({
         }
         // Repli : sans token, on garde utm_client_ref pour la corrélation legacy.
         try {
-          const next = new URL(baseBookingUrl);
-          next.searchParams.set("utm_client_ref", getClientRef());
-          next.searchParams.set("utm_source", "lucie-command-center");
-          next.searchParams.set("utm_medium", bookingType);
-          setBookingUrl(next.toString());
+          setBookingUrl(
+            buildBookingUrl(baseBookingUrl, { bookingType, clientRef: getClientRef(), prefill }),
+          );
         } catch {
           setBookingUrl(baseBookingUrl);
         }
@@ -324,9 +223,9 @@ export function BookingEmbed({
       });
     }, 6000);
     // Dès qu'une session apparaît (bootstrap anonyme / connexion), on retente
-    // l'émission du token signé.
+    // l'émission du token signé, tant qu'aucun n'a encore été obtenu.
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) void buildUrl();
+      if (session && !tokenIssued) void buildUrl();
     });
     return () => {
       cancelled = true;
@@ -335,8 +234,7 @@ export function BookingEmbed({
     };
   }, [baseBookingUrl, bookingType, issueBookingTokenFn]);
 
-
-  // Realtime : le webhook iClosed peut confirmer/annuler le RDV côté serveur.
+  // Realtime : le webhook de l'agenda peut confirmer/annuler le RDV côté serveur.
   useEffect(() => {
     const clientRef = getClientRef();
     if (!clientRef) return;
@@ -353,6 +251,10 @@ export function BookingEmbed({
             return;
           }
           if (typeof row.meeting_date !== "string") return;
+          // Le serveur a enregistré le rendez-vous : le panneau de confirmation
+          // n'a plus lieu d'être et l'état du parcours est relu.
+          setAwaitingConfirm(false);
+          void refreshJourneyRef.current();
           setBookingFor(bookingType, {
             date: row.meeting_date,
             time: typeof row.meeting_time === "string" ? row.meeting_time : undefined,
@@ -378,113 +280,51 @@ export function BookingEmbed({
   const [recapUrl, setRecapUrl] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
 
-  // Monte le widget inline iClosed de façon impérative : on crée le
-  // <div class="iclosed-widget"> et on charge widget.js une seule fois. Le
-  // MutationObserver interne de iClosed détecte alors le div et l'initialise
-  // (création de l'iframe + squelette de chargement). On procède impérativement
-  // pour éviter que React n'écrase le DOM manipulé par le widget.
-  useEffect(() => {
-    const container = widgetContainerRef.current;
-    if (!container || !urlReady) return;
-    setScriptError(false);
-    container.innerHTML = "";
+  /** Ouvre le panneau où la personne confirme la date et l'heure choisies. */
+  function openConfirmPanel() {
+    // Champs vides : aucune date préremplie qui pourrait induire en erreur.
+    setManualDate("");
+    setManualTime("");
+    setConfirmError(null);
+    setAwaitingConfirm(true);
+    // Le webhook a peut-être déjà enregistré le rendez-vous.
+    void refreshJourneyRef.current();
+  }
 
-    const widget = document.createElement("div");
-    widget.className = "iclosed-widget";
-    widget.setAttribute("data-url", bookingUrl);
-    widget.setAttribute("data-resize", "true");
-    widget.setAttribute(
-      "title",
-      title ?? "Prise de rendez-vous avec l'équipe Lucie",
-    );
-    widget.style.width = "100%";
-    widget.style.height = "620px";
-    container.appendChild(widget);
-
-    // Retire un éventuel script précédemment en échec pour pouvoir réessayer.
-    const previousFailed = document.querySelector<HTMLScriptElement>(
-      `script[src="${ICLOSED_WIDGET_SRC}"][data-failed="true"]`,
-    );
-    if (previousFailed) previousFailed.remove();
-
-    let script = document.querySelector<HTMLScriptElement>(
-      `script[src="${ICLOSED_WIDGET_SRC}"]`,
-    );
-    if (!script) {
-      script = document.createElement("script");
-      script.src = ICLOSED_WIDGET_SRC;
-      script.async = true;
-      script.addEventListener("error", () => {
-        script?.setAttribute("data-failed", "true");
-        setScriptError(true);
-      });
-      document.body.appendChild(script);
-    }
-    // Si le script était déjà chargé avec succès, son MutationObserver
-    // ré-initialise automatiquement ce nouveau div .iclosed-widget.
-
-    return () => {
-      container.innerHTML = "";
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookingUrl, title, widgetKey, urlReady]);
-
-  // Écoute la redirection de confirmation publiée par iClosed. Le widget ne
-  // publie pas un événement « booked » dédié : il envoie `openInParentTab`
-  // avec une URL contenant event_start_time, previewId et les coordonnées.
+  // Retour de l'agenda : /rdv-confirme (iframe de même origine) prévient
+  // cette page par postMessage ; en nouvel onglet, l'URL porte rdv=confirme.
   useEffect(() => {
     function onMessage(event: MessageEvent) {
-      try {
-        if (!/(^|\.)iclosed\.io$/i.test(new URL(event.origin).hostname)) return;
-      } catch {
-        return;
-      }
-      const parsed = parseIclosedBooking(event.data);
-      if (!parsed) return;
-      void applyDetectedBooking(parsed);
+      const confirmedType = readBookingConfirmMessage(event, window.location.origin);
+      if (confirmedType !== bookingType) return;
+      openConfirmPanel();
     }
     window.addEventListener("message", onMessage);
+    if (hasBookingConfirmFlag(window.location.search)) openConfirmPanel();
     return () => window.removeEventListener("message", onMessage);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [bookingType]);
 
-  async function applyDetectedBooking(detected: DetectedBooking) {
-    const email = detected.email ?? booking?.user?.email;
-    const name = detected.name ?? booking?.user?.name;
-    setBooking({
-      date: detected.date,
-      time: detected.time,
-      inviteeName: name,
-      user: email ? { name, email } : booking?.user,
-      createdAt: new Date().toISOString(),
+  // Rendez-vous déjà enregistré (webhook, Realtime) : le panneau disparaît.
+  const hasBooking = !!booking;
+  useEffect(() => {
+    if (hasBooking && !rescheduling) setAwaitingConfirm(false);
+  }, [hasBooking, rescheduling]);
+
+  // Amène le panneau de confirmation à l'écran et y place le focus.
+  useEffect(() => {
+    if (!awaitingConfirm) return;
+    const frame = window.requestAnimationFrame(() => {
+      const panel = confirmPanelRef.current;
+      if (!panel) return;
+      // Le module peut se trouver dans un bloc replié (réservation facultative).
+      const folded = panel.closest("details");
+      if (folded && !folded.open) folded.open = true;
+      panel.scrollIntoView({ block: "center", behavior: "smooth" });
+      panel.focus({ preventScroll: true });
     });
-    setAwaitingConfirm(false);
-    setRescheduling(false);
-    setManualDate(detected.date);
-    if (detected.time) setManualTime(detected.time);
-    toast.success("Rendez-vous détecté et enregistré automatiquement.");
-    if (email) {
-      try {
-        const meetingAt = new Date(
-          `${detected.date}T${detected.time || "10:00"}:00`,
-        ).toISOString();
-        await upsertBookingFn({
-          data: {
-            clientRef: getClientRef(),
-            email,
-            name,
-            meetingDate: detected.date,
-            meetingTime: detected.time,
-            meetingAt,
-            bookingType,
-          },
-        });
-        await refreshJourney();
-      } catch (e) {
-        console.warn("[booking sync] failed", e);
-      }
-    }
-  }
+    return () => window.cancelAnimationFrame(frame);
+  }, [awaitingConfirm]);
 
   function retryWidget() {
     setWidgetKey((k) => k + 1);
@@ -559,45 +399,78 @@ export function BookingEmbed({
       toast.error("Copie impossible. Sélectionne le lien manuellement.");
     }
   }
-
   async function confirm() {
+    setConfirmError(null);
     if (!manualDate) {
       toast.error("Sélectionne la date de ton rendez-vous.");
       dateInputRef.current?.focus();
       return;
     }
-    const email = booking?.user?.email;
-    const name = booking?.user?.name;
+    if (!manualTime) {
+      toast.error("Indique l'heure de ton rendez-vous.");
+      timeInputRef.current?.focus();
+      return;
+    }
+    let email = booking?.user?.email;
+    let name = booking?.user?.name;
+    if (!email) {
+      // Repli : coordonnées du compte connecté.
+      try {
+        const { data } = await supabase.auth.getUser();
+        const contact = accountContact(data.user);
+        email = contact.email;
+        name = name ?? contact.name;
+      } catch {
+        /* pas de compte : l'e-mail est demandé ci-dessous */
+      }
+    }
+    if (!email) {
+      const typed = manualEmail.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typed)) {
+        setAskEmail(true);
+        toast.error("Indique ton e-mail pour enregistrer le rendez-vous.");
+        window.setTimeout(() => emailInputRef.current?.focus(), 0);
+        return;
+      }
+      email = typed;
+    }
+    setSaving(true);
+    try {
+      const meetingAt = new Date(`${manualDate}T${manualTime}:00`).toISOString();
+      await upsertBookingFn({
+        data: {
+          clientRef: getClientRef(),
+          email,
+          ...(name ? { name } : {}),
+          meetingDate: manualDate,
+          meetingTime: manualTime,
+          meetingAt,
+          bookingType,
+        },
+      });
+    } catch (e) {
+      console.warn("[booking sync] failed", e instanceof Error ? e.name : "unknown");
+      setConfirmError(
+        "Ton rendez-vous n'a pas pu être enregistré. Vérifie la date et l'heure, puis réessaie.",
+      );
+      toast.error("Ton rendez-vous n'a pas pu être enregistré.");
+      return;
+    } finally {
+      setSaving(false);
+    }
     setBooking({
       date: manualDate,
-      time: manualTime || undefined,
+      time: manualTime,
       inviteeName: name,
-      user: email ? { name, email } : booking?.user,
+      user: { name, email },
       createdAt: new Date().toISOString(),
     });
     setAwaitingConfirm(false);
     setRescheduling(false);
-    // Fire-and-forget server sync so reminders can be scheduled.
-    if (email) {
-      try {
-        const meetingAt = new Date(
-          `${manualDate}T${(manualTime || "10:00")}:00`,
-        ).toISOString();
-        await upsertBookingFn({
-          data: {
-            clientRef: getClientRef(),
-            email,
-            name,
-            meetingDate: manualDate,
-            meetingTime: manualTime || undefined,
-            meetingAt,
-            bookingType,
-          },
-        });
-        await refreshJourney();
-      } catch (e) {
-        console.warn("[booking sync] failed", e);
-      }
+    try {
+      await refreshJourney();
+    } catch {
+      /* l'état du parcours sera relu au prochain chargement */
     }
     toast.success("Rendez-vous enregistré. La suite du parcours sera débloquée le jour J.");
   }
@@ -732,6 +605,10 @@ export function BookingEmbed({
     );
   }
 
+  // L'e-mail n'est demandé que si ni le rendez-vous ni le compte n'en fournissent.
+  const showEmailField =
+    !booking?.user?.email && !accountEmail && (awaitingConfirm || askEmail);
+
   return (
     <section
       aria-labelledby="booking-title"
@@ -759,59 +636,47 @@ export function BookingEmbed({
       </div>
 
       <div className="relative mt-6 overflow-hidden rounded-2xl border border-border bg-card">
-        {scriptError && (
+        {urlReady ? (
+          <iframe
+            key={widgetKey}
+            src={bookingUrl}
+            title={title ?? "Prise de rendez-vous avec l'équipe Lucie"}
+            scrolling="auto"
+            className="block w-full border-0"
+            style={{ width: "100%", height: 900 }}
+          />
+        ) : (
           <div
-            role="alert"
-            className="absolute inset-0 z-20 flex min-h-[400px] flex-col items-center justify-center gap-4 bg-card p-6 text-center"
+            role="status"
+            className="flex min-h-[400px] items-center justify-center gap-2 p-6 text-sm text-muted-foreground"
           >
-            <span className="grid h-12 w-12 place-items-center rounded-full bg-destructive/10 text-destructive">
-              <AlertTriangle className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <div className="max-w-md">
-              <h3 className="text-base font-semibold text-foreground">
-                Impossible de charger le calendrier
-              </h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Le module de réservation iClosed n'a pas pu se charger. Un bloqueur de
-                scripts, une extension ou une connexion instable peuvent en être la cause.
-              </p>
-            </div>
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button onClick={retryWidget} className="min-h-11 rounded-xl">
-                <RotateCcw className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                Réessayer
-              </Button>
-              <a
-                href={bookingUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-              >
-                <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                Ouvrir dans un nouvel onglet
-              </a>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Tu peux aussi renseigner ton créneau manuellement ci-dessous une fois
-              ton RDV pris.
-            </p>
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            Chargement du calendrier…
           </div>
         )}
-        {/* Conteneur du widget inline iClosed (géré impérativement). */}
-        <div ref={widgetContainerRef} className="min-h-[400px]" />
       </div>
 
-      <p className="mt-3 text-center text-xs text-muted-foreground">
-        Le calendrier ne s'affiche pas ?{" "}
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-center text-xs text-muted-foreground">
+        <span>Le calendrier ne s'affiche pas ?</span>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={retryWidget}
+          className="min-h-11 rounded-xl"
+        >
+          <RotateCcw className="mr-1.5 h-4 w-4" aria-hidden="true" />
+          Réessayer
+        </Button>
         <a
           href={bookingUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-primary underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded"
+          className="inline-flex min-h-11 items-center gap-1 rounded text-primary underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
         >
           Ouvrir dans un nouvel onglet <ExternalLink className="h-3 w-3" aria-hidden="true" />
         </a>
-      </p>
+      </div>
 
       {isAdmin || awaitingConfirm ? (
       <div
@@ -844,7 +709,7 @@ export function BookingEmbed({
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
           {awaitingConfirm
-            ? "Vérifie la date et l'heure prérenseignées, puis valide. La suite du parcours se débloquera automatiquement le jour J."
+            ? "Indique la date et l'heure du créneau que tu viens de choisir, puis valide. La suite du parcours se débloquera automatiquement le jour J."
             : "Réservé à l'équipe : renseigne un créneau de test pour débloquer la suite du parcours."}
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_140px_auto]">
@@ -861,6 +726,7 @@ export function BookingEmbed({
               value={manualDate}
               onChange={(e) => setManualDate(e.target.value)}
               className="mt-1 h-11 min-h-11 rounded-xl"
+              required
               aria-required="true"
             />
           </div>
@@ -870,7 +736,10 @@ export function BookingEmbed({
             </Label>
             <Input
               id="booking-time"
+              ref={timeInputRef}
               type="time"
+              required
+              aria-required="true"
               value={manualTime}
               onChange={(e) => setManualTime(e.target.value)}
               className="mt-1 h-11 min-h-11 rounded-xl"
@@ -879,19 +748,56 @@ export function BookingEmbed({
           <div className="flex items-end">
             <Button
               onClick={confirm}
+              disabled={saving}
               className="h-11 min-h-11 w-full rounded-xl sm:w-auto"
             >
-              <CheckCircle2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
+              {saving ? (
+                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <CheckCircle2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
+              )}
               Confirmer le RDV
             </Button>
           </div>
         </div>
+        {showEmailField && (
+          <div className="mt-3 max-w-sm">
+            <Label htmlFor="booking-email" className="text-xs">
+              Ton e-mail
+            </Label>
+            <Input
+              id="booking-email"
+              ref={emailInputRef}
+              type="email"
+              autoComplete="email"
+              value={manualEmail}
+              onChange={(e) => setManualEmail(e.target.value)}
+              className="mt-1 h-11 min-h-11 rounded-xl"
+              required
+              aria-required="true"
+            />
+          </div>
+        )}
+        {confirmError && (
+          <p role="alert" className="mt-3 text-sm font-medium text-destructive">
+            {confirmError}
+          </p>
+        )}
       </div>
       ) : (
-        <p className="mt-6 rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground sm:p-5">
-          Ta réservation est détectée automatiquement dès que le créneau est
-          confirmé dans l'agenda ci-dessus — aucune saisie manuelle n'est nécessaire.
-        </p>
+        <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <p className="min-w-0">
+            Dès que ton créneau est réservé, confirme ici la date et l'heure pour débloquer la suite.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={openConfirmPanel}
+            className="min-h-11 shrink-0 rounded-xl"
+          >
+            J'ai réservé mon créneau
+          </Button>
+        </div>
       )}
     </section>
 

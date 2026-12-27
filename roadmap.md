@@ -6,3 +6,5 @@
 - [x] Appliquer le seuil de rentabilité de 2,5 fois le prix et les descentes de formule.
 - [x] Afficher les gains récupérés et leur multiple dans la recommandation.
 - [x] Valider les tests de recommandation existants et les nouveaux cas Spark Media.
+- [x] Remplacer iClosed par l'agenda GoHighLevel (iframe, /rdv-confirme, webhook ghl, tests).
+- [ ] Secret GHL_WEBHOOK_SECRET et redirections des agendas GHL : à régler par le propriétaire.

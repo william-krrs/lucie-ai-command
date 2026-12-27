@@ -13,3 +13,4 @@
 
 - Admin manual unlocks live in `journey_overrides` and are merged into `getJourneyState`/`useJourneyAccess`; every admin server fn checks `has_role` server-side and writes `admin_audit_log` — keeps unlocks real and traceable.
 - Visitor nav shows 4 grouped steps (src/lib/journey-groups.ts) over the existing sub-pages; gates stay per sub-page — keeps locks intact while simplifying the UI.
+- Booking calendar is a plain GHL iframe; `/rdv-confirme` only signals the parent (same-origin postMessage) and never writes a booking; provider webhooks live in `src/lib/*-webhook(.server).ts` with pure parsing separated for tests — keeps the return page harmless and the legacy iClosed webhook untouched.
