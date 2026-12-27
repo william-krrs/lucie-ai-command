@@ -63,6 +63,9 @@ export const BRAND_NAME: string = env.VITE_BRAND_NAME ?? "Lucie Assistant";
  */
 export const BOOKING_URL = "https://api.leadconnectorhq.com/widget/bookings/demo-lucie";
 
+/** URL de réservation du diagnostic gratuit, hors agenda de mise en service. */
+export const BOOKING_URL_DIAGNOSTIC = "https://go.lucieassistant.fr/rdv";
+
 /**
  * URL de l'agenda HighLevel (LeadConnector) du RDV « Test & paramétrage »
  * (post-installation). Après une réservation, l'agenda doit rediriger vers

@@ -190,7 +190,7 @@ export function LockedPage({
               }
             >
               <CalendarCheck2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              {hasMeeting ? "Reprogrammer mon rendez-vous" : "Réserver mon diagnostic gratuit (30 min)"}
+              {hasMeeting ? "Reprogrammer mon rendez-vous" : "Réserver ma démonstration (45 min)"}
               <ArrowRight className="ml-1 h-4 w-4" aria-hidden="true" />
             </Link>
           </Button>

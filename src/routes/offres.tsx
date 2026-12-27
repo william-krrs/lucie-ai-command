@@ -25,7 +25,7 @@ import { LockedPage } from "@/components/locked-page";
 import { AccountGate } from "@/components/account-gate";
 import { useJourneyAccess } from "@/lib/journey-access";
 import { canCheckoutPlan, canOpenOffers } from "@/lib/self-serve";
-import { BOOKING_URL_SETUP } from "@/lib/config";
+import { BOOKING_URL_DIAGNOSTIC } from "@/lib/config";
 import { useUniqueModule, MODULE_IDS } from "@/lib/module-registry";
 import { createCheckoutSession } from "@/lib/stripe-checkout.functions";
 import { INCLUDED_MINUTES, launchOfferText, overageLabel, SETUP_FEE_RULE, VAT_NOTICE } from "@/lib/offer-terms";
@@ -414,7 +414,7 @@ function OffresContent() {
               {!(bypass || canCheckoutPlan(p.key, demoDone, lucieState.hasPartner)) ? (
                 <Button asChild variant="outline" className="mt-7 h-11 rounded-xl">
                   <Link to="/recommandation" hash="rdv">
-                    Réserver mon diagnostic gratuit (30 min)
+                    Réserver ma démonstration (45 min)
                   </Link>
                 </Button>
               ) : isRefusal ? (
@@ -521,7 +521,7 @@ function OffresContent() {
             className="h-11 shrink-0 rounded-xl bg-primary text-primary-foreground shadow-[var(--shadow-elevated)] hover:bg-primary/90"
           >
             <a
-              href={BOOKING_URL_SETUP}
+              href={BOOKING_URL_DIAGNOSTIC}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Réserver mon diagnostic gratuit (30 min) (ouvre un nouvel onglet)"
