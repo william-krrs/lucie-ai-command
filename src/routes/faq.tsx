@@ -7,7 +7,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { StepNav } from "@/components/step-nav";
-import { launchOfferText, OVERAGE_LABEL, SETUP_FEE_RULE } from "@/lib/offer-terms";
+import { launchOfferText, OVERAGE_SUMMARY, SETUP_FEE_RULE, VAT_NOTICE } from "@/lib/offer-terms";
 import { useLaunchOffer } from "@/lib/use-launch-offer";
 
 export const Route = createFileRoute("/faq")({
@@ -32,7 +32,7 @@ export const Route = createFileRoute("/faq")({
 const QUESTIONS = [
   {
     q: "Quels sont les tarifs et les minutes incluses ?",
-    a: `Essentiel : 149 €/mois TTC avec 300 min incluses. Pro : 299 €/mois TTC avec 800 min incluses. Premium : 990 €/mois TTC avec 2 500 min incluses. ${OVERAGE_LABEL}`,
+    a: `Essentiel : 149 €/mois avec 300 min incluses. Pro : 299 €/mois avec 800 min incluses. Premium : 990 €/mois avec 2 500 min incluses. ${OVERAGE_SUMMARY} ${VAT_NOTICE}`,
   },
   {
     q: "Quels sont les frais de mise en place ?",

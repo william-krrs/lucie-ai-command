@@ -21,7 +21,7 @@ import {
   type DiagnosticSnapshot,
 } from "@/lib/share.functions";
 import { PLAN_LABELS, PRIORITY_LABELS, TIER_LABELS } from "@/lib/recommendation";
-import { INCLUDED_MINUTES, OVERAGE_LABEL } from "@/lib/offer-terms";
+import { INCLUDED_MINUTES, overageLabel } from "@/lib/offer-terms";
 
 export const Route = createFileRoute("/d/$token")({
   head: () => ({
@@ -552,7 +552,7 @@ function ScoreBlock({ snap }: { snap: DiagnosticSnapshot }) {
         <span>
           <strong>Formule recommandée : {r.plan ? PLAN_LABELS[r.plan] : "Aucune"}.</strong>{" "}
           {r.planReason}
-          {r.plan && <span className="mt-2 block text-xs text-muted-foreground">{INCLUDED_MINUTES[r.plan].toLocaleString("fr-FR")} min incluses / mois. {OVERAGE_LABEL}</span>}
+          {r.plan && <span className="mt-2 block text-xs text-muted-foreground">{INCLUDED_MINUTES[r.plan].toLocaleString("fr-FR")} min incluses / mois. {overageLabel(r.plan)}</span>}
         </span>
       </div>
     </div>

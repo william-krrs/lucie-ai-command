@@ -25,7 +25,7 @@ import { CrmExport } from "@/components/crm-export";
 import { cn } from "@/lib/utils";
 import { CONTACT_EMAIL } from "@/lib/config";
 import { getPaymentState } from "@/lib/stripe-checkout.functions";
-import { INCLUDED_MINUTES, launchOfferText, OVERAGE_LABEL, SETUP_FEE_RULE } from "@/lib/offer-terms";
+import { INCLUDED_MINUTES, launchOfferText, overageLabel, SETUP_FEE_RULE } from "@/lib/offer-terms";
 import { useLaunchOffer } from "@/lib/use-launch-offer";
 
 const planSearchSchema = z.object({
@@ -346,7 +346,7 @@ function MerciContent() {
                 </p>
                 {effectivePlan && (
                   <p className="mt-2 text-xs text-muted-foreground">
-                    {INCLUDED_MINUTES[effectivePlan].toLocaleString("fr-FR")} min incluses / mois. {OVERAGE_LABEL}
+                    {INCLUDED_MINUTES[effectivePlan].toLocaleString("fr-FR")} min incluses / mois. {overageLabel(effectivePlan)}
                   </p>
                 )}
               </div>

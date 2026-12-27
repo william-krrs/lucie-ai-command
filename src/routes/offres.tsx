@@ -28,7 +28,7 @@ import { canCheckoutPlan, canOpenOffers } from "@/lib/self-serve";
 import { BOOKING_URL_SETUP } from "@/lib/config";
 import { useUniqueModule, MODULE_IDS } from "@/lib/module-registry";
 import { createCheckoutSession } from "@/lib/stripe-checkout.functions";
-import { INCLUDED_MINUTES, launchOfferText, OVERAGE_LABEL, SETUP_FEE_RULE } from "@/lib/offer-terms";
+import { INCLUDED_MINUTES, launchOfferText, overageLabel, SETUP_FEE_RULE, VAT_NOTICE } from "@/lib/offer-terms";
 import { useLaunchOffer } from "@/lib/use-launch-offer";
 import {
   firstPaymentAmount,
@@ -134,7 +134,7 @@ const PLANS: {
 
 const COMPARISON: { label: string; values: Record<PlanKey, string | boolean> }[] = [
   { label: "Minutes incluses / mois", values: { essential: "300 min", pro: "800 min", premium: "2 500 min" } },
-  { label: "Au-delà / minute", values: { essential: "0,35 € TTC", pro: "0,35 € TTC", premium: "0,35 € TTC" } },
+  { label: "Au-delà / minute", values: { essential: "0,35 €", pro: "0,35 €", premium: "0,45 €" } },
   { label: "Réponse appels", values: { essential: true, pro: true, premium: true } },
   { label: "Appels sortants", values: { essential: false, pro: false, premium: true } },
   { label: "Agenda", values: { essential: true, pro: true, premium: true } },
@@ -282,7 +282,7 @@ function OffresContent() {
               title: "Sans engagement",
               text: launch.active
                 ? "Mise en place offerte grâce à l'offre de lancement."
-                : "Mise en place 490 € TTC une seule fois.",
+                : "Mise en place 490 € une seule fois.",
             },
           ].map((o) => (
             <label
@@ -374,13 +374,13 @@ function OffresContent() {
 
               <div className="mt-6 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
                 <span className="kpi-value-xl text-foreground">{p.price}</span>
-                <span className="text-sm text-muted-foreground">/mois TTC</span>
+                <span className="text-sm text-muted-foreground">/mois</span>
               </div>
               <p className="mt-1.5 text-xs text-muted-foreground">{p.tagline.split(". ")[0]}.</p>
               <p className="mt-3 text-sm font-semibold text-foreground">
                 {INCLUDED_MINUTES[p.key].toLocaleString("fr-FR")} min incluses / mois
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">{OVERAGE_LABEL}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{overageLabel(p.key)}</p>
 
               <ul className="mt-6 flex-1 space-y-2.5">
                 {p.features.map((f) => (
@@ -398,15 +398,15 @@ function OffresContent() {
                   <div className="text-xs text-muted-foreground">Première facture</div>
                   <div className="font-semibold text-foreground">
                     {setupFeeAmount(commitment, launch.active) > 0
-                      ? `${euros(STRIPE_PLANS[p.key].unitAmount)} + ${euros(SETUP_FEE_AMOUNT)} = ${euros(firstPaymentAmount(p.key, commitment, launch.active))} TTC`
-                      : `${euros(firstPaymentAmount(p.key, commitment, launch.active))} TTC`}
+                      ? `${euros(STRIPE_PLANS[p.key].unitAmount)} + ${euros(SETUP_FEE_AMOUNT)} = ${euros(firstPaymentAmount(p.key, commitment, launch.active))}`
+                      : `${euros(firstPaymentAmount(p.key, commitment, launch.active))}`}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {commitment
                       ? "Mise en place offerte (engagement 3 mois)."
                       : launch.active
                         ? "Mise en place offerte (offre de lancement)."
-                        : "Abonnement + mise en place 490 € TTC une seule fois."}{" "}
+                        : "Abonnement + mise en place 490 € une seule fois."}{" "}
                     Puis {euros(STRIPE_PLANS[p.key].unitAmount)}/mois.
                   </div>
                 </div>
@@ -449,6 +449,8 @@ function OffresContent() {
           );
         })}
       </div>
+
+      <p className="text-xs text-muted-foreground">{VAT_NOTICE}</p>
 
       <section
         aria-labelledby="installation-included"

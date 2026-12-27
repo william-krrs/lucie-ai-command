@@ -1,7 +1,7 @@
 /**
  * Configuration des formules Lucie pour le parcours de paiement Stripe serveur.
  *
- * Les montants sont en centimes d'euro (TTC).
+ * Les montants sont en centimes d'euro.
  * - `unitAmount` : abonnement mensuel récurrent.
  * - `SETUP_FEE_AMOUNT` : frais d'installation et personnalisation, facturés
  *   **une seule fois** sur la première facture (ligne one-shot du Checkout,
@@ -12,7 +12,7 @@
  */
 export type PlanKey = "essential" | "pro" | "premium";
 
-/** Frais d'installation et personnalisation, une seule fois (490 € TTC). */
+/** Frais d'installation et personnalisation, une seule fois (490 €). */
 export const SETUP_FEE_AMOUNT = 49000;
 export const SETUP_FEE_NAME = "Installation et personnalisation Lucie (une seule fois)";
 

@@ -236,7 +236,7 @@ Créer trois cartes.
 
 ESSENTIAL
 
-149 €/mois TTC
+149 €/mois
 
 Badge
 
@@ -266,7 +266,7 @@ Choisir Essential
 
 PRO
 
-299 €/mois TTC
+299 €/mois
 
 Badge bleu
 
@@ -298,7 +298,7 @@ Cette carte doit être légèrement plus grande que les autres.
 
 PREMIUM
 
-990 €/mois TTC
+990 €/mois
 
 Badge noir
 

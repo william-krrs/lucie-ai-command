@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { formatEUR, useLucie, useRecommendation } from "@/lib/lucie-store";
 import { computeVolumes, PLAN_BADGES, INELIGIBLE_TITLE } from "@/lib/recommendation";
-import { INCLUDED_MINUTES, OVERAGE_LABEL } from "@/lib/offer-terms";
+import { INCLUDED_MINUTES, overageLabel } from "@/lib/offer-terms";
 import {
   PLAN_LABELS,
   PRIORITY_LABELS,
@@ -207,7 +207,7 @@ export function RecommendationCard({
                 {PLAN_BADGES[rec.plan]}
               </span>
               <p className="mt-2 text-xs text-muted-foreground">
-                Minutes nécessaires estimées : {volumes.minutesEstimeesDebordement.toLocaleString("fr-FR")} min · Minutes incluses : {INCLUDED_MINUTES[rec.plan].toLocaleString("fr-FR")} min / mois. {OVERAGE_LABEL}
+                Minutes nécessaires estimées : {volumes.minutesEstimeesDebordement.toLocaleString("fr-FR")} min · Minutes incluses : {INCLUDED_MINUTES[rec.plan].toLocaleString("fr-FR")} min / mois. {overageLabel(rec.plan)}
               </p>
             </>
           )}
