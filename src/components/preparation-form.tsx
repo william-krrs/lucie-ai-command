@@ -720,8 +720,8 @@ export function PreparationForm({
               <p className="text-muted-foreground">
                 Renseigne tes informations pour que Lucie soit opérationnelle
                 en 96 h. En cas d'urgence :{" "}
-                <a href="tel:+33637055980" className="underline">
-                  +33 6 37 05 59 80
+                <a href="tel:+33188733100" className="underline">
+                  01 88 73 31 00
                 </a>
                 .
               </p>
